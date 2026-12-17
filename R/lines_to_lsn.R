@@ -266,14 +266,22 @@ lines_to_lsn <- function(streams,
 
   if (verbose == TRUE) message("Building Edge Relationships ...\n")
 
-  ## Get sfc of edge end node coordinates
-  all_nodes <- st_line_sample(in_edges, sample = c(0, 1))
+  ## Get each edge's first and last vertex. Taken from the vertices rather than
+  ## st_line_sample(), which interpolates along the line and can return an end
+  ## that differs from the vertex in the last bits, so that a node shared by two
+  ## edges would come back as two slightly different points.
+  edge_xy <- st_coordinates(in_edges)
+  from_xy <- unname(edge_xy[!duplicated(edge_xy[, "L1"]), c("X", "Y"), drop = FALSE])
+  to_xy <- unname(edge_xy[!duplicated(edge_xy[, "L1"], fromLast = TRUE), c("X", "Y"), drop = FALSE])
+  rm(edge_xy)
 
-  ## Convert from MULTIPOINT to POINT
-  all_nodes_as_single <- st_cast(all_nodes, "POINT")
+  ## Get table of all edge end node coordinates, first then last for each edge
+  to_from_coords <- matrix(t(cbind(from_xy, to_xy)), ncol = 2, byrow = TRUE,
+    dimnames = list(NULL, c("X", "Y")))
 
-  ## Get table of all edge end node coordinates
-  to_from_coords <- st_coordinates(all_nodes)
+  ## The same ends as POINTs
+  all_nodes_as_single <- st_geometry(st_as_sf(as.data.frame(to_from_coords),
+    coords = c("X", "Y"), crs = lst_crs))
 
   ## Remove to/from nodes with identical coordinates
   node_coords <- as.data.frame(unique(to_from_coords[, 1:2]))
@@ -333,12 +341,6 @@ lines_to_lsn <- function(streams,
     crs = lst_crs,
     sf_column_name = edge.geom.name
   )
-  
-  ## First and last point of each last segment, stored as an SF object
-  from_point <- st_line_sample(in_edges, sample = 0)
-  to_point <- st_line_sample(in_edges, sample = 1)
-  from_xy <- do.call(rbind, lapply(from_point, function(x) x[1:2]))
-  to_xy <- do.call(rbind, lapply(to_point, function(x) x[1:2]))
   
   rownames(to_xy)<- in_edges$rid
   rownames(from_xy)<- in_edges$rid
