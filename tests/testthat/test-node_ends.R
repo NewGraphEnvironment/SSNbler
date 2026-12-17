@@ -36,7 +36,7 @@ test_that("a node shared by a long line and a short one is one node", {
 	ends <- sf::st_coordinates(sf::st_line_sample(lines, sample = c(0, 1)))
 	skip_if(identical(ends[1, 1:2], ends[4, 1:2]),
 		"this platform interpolates the shared end exactly, so the case cannot fail")
-	out <- check_lsn(lines, file.path(tempdir(), "lsn_node_ends_chain"))
+	out <- check_lsn(lines, tempfile("lsn_node_ends_chain"))
 	expect_null(out$errors)
 	expect_setequal(out$nodecat, c("Source", "Pseudonode", "Outlet"))
 })
@@ -47,7 +47,7 @@ test_that("a node on a half centimetre is not split by rounding", {
 	ends <- sf::st_coordinates(sf::st_line_sample(lines, sample = c(0, 1)))
 	skip_if(identical(ends[2, 1:2], ends[4, 1:2]) && identical(ends[2, 1:2], ends[5, 1:2]),
 		"this platform interpolates the shared node exactly, so the case cannot fail")
-	out <- check_lsn(lines, file.path(tempdir(), "lsn_node_ends_confluence"))
+	out <- check_lsn(lines, tempfile("lsn_node_ends_confluence"))
 	expect_null(out$errors)
 	expect_setequal(out$nodecat, c("Source", "Confluence", "Outlet"))
 	expect_equal(sum(out$nodecat == "Confluence"), 1)
