@@ -32,9 +32,9 @@ confluence_wkt <- c(
 
 test_that("a node shared by a long line and a short one is one node", {
 	lines <- lines_from_wkt(chain_wkt)
-	# the shared end, as interpolation along each line returns it
+	# the shared node is the start of line 1 and the end of line 2
 	ends <- sf::st_coordinates(sf::st_line_sample(lines, sample = c(0, 1)))
-	skip_if(identical(ends[2, 1:2], ends[4, 1:2]),
+	skip_if(identical(ends[1, 1:2], ends[4, 1:2]),
 		"this platform interpolates the shared end exactly, so the case cannot fail")
 	out <- check_lsn(lines, file.path(tempdir(), "lsn_node_ends_chain"))
 	expect_null(out$errors)
@@ -43,6 +43,10 @@ test_that("a node shared by a long line and a short one is one node", {
 
 test_that("a node on a half centimetre is not split by rounding", {
 	lines <- lines_from_wkt(confluence_wkt)
+	# the shared node is the end of lines 1 and 2 and the start of line 3
+	ends <- sf::st_coordinates(sf::st_line_sample(lines, sample = c(0, 1)))
+	skip_if(identical(ends[2, 1:2], ends[4, 1:2]) && identical(ends[2, 1:2], ends[5, 1:2]),
+		"this platform interpolates the shared node exactly, so the case cannot fail")
 	out <- check_lsn(lines, file.path(tempdir(), "lsn_node_ends_confluence"))
 	expect_null(out$errors)
 	expect_setequal(out$nodecat, c("Source", "Confluence", "Outlet"))
